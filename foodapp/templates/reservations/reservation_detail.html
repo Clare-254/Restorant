@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservation #{{ reservation.id }} - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center space-x-2 text-sm text-gray-600">
+            <li><a href="{% url 'reservations:reservation_list' %}" class="hover:text-orange-500">My Reservations</a></li>
+            <li><i class="fas fa-chevron-right text-xs"></i></li>
+            <li class="text-gray-800">Reservation #{{ reservation.id }}</li>
+        </ol>
+    </nav>
+
+    <!-- Reservation Header -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
+        <div class="bg-orange-50 p-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">Reservation #{{ reservation.id }}</h1>
+                    <p class="text-gray-600">Booked on {{ reservation.created_at|date:"d M Y, H:i" }}</p>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-4 py-2 rounded-full text-sm font-medium
+                        {% if reservation.status == 'pending' %}bg-yellow-100 text-yellow-800
+                        {% elif reservation.status == 'confirmed' %}bg-green-100 text-green-800
+                        {% elif reservation.status == 'cancelled' %}bg-red-100 text-red-800
+                        {% endif %}">
+                        {{ reservation.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Reservation Details</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Date:</span>
+                            <span class="font-medium text-gray-800">{{ reservation.date|date:"d M Y" }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Time:</span>
+                            <span class="font-medium text-gray-800">{{ reservation.time }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Number of Guests:</span>
+                            <span class="font-medium text-gray-800">{{ reservation.guests }} {{ reservation.guests|pluralize:'guest,guests' }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Contact Information</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Phone:</span>
+                            <span class="font-medium text-gray-800">{{ reservation.phone_number }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Email:</span>
+                            <span class="font-medium text-gray-800">{{ reservation.user.email }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Name:</span>
+                            <span class="font-medium text-gray-800">{{ reservation.user.get_full_name|default:reservation.user.username }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if reservation.special_requests %}
+                <div class="mt-6 pt-6 border-t">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Special Requests</h3>
+                    <p class="text-gray-700">{{ reservation.special_requests }}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Reservation Status Information -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Reservation Status</h2>
+        <div class="space-y-4">
+            <div class="flex items-center space-x-4">
+                <div class="w-10 h-10 bg-orange-500 text-white rounded-full flex items-center justify-center">
+                    <i class="fas fa-calendar-plus text-sm"></i>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Reservation Booked</p>
+                    <p class="text-sm text-gray-600">{{ reservation.created_at|date:"d M Y, H:i" }}</p>
+                </div>
+            </div>
+            
+            {% if reservation.status == 'confirmed' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-green-500 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-check text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Reservation Confirmed</p>
+                        <p class="text-sm text-gray-600">Your table has been reserved</p>
+                    </div>
+                </div>
+            {% endif %}
+            
+            {% if reservation.status == 'cancelled' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-red-500 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-times text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Reservation Cancelled</p>
+                        <p class="text-sm text-gray-600">This reservation was cancelled</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Important Information -->
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Important Information</h3>
+        <div class="space-y-2 text-sm text-blue-800">
+            <div class="flex items-start">
+                <i class="fas fa-clock mt-1 mr-3"></i>
+                <p><strong>Arrival Time:</strong> Please arrive 5-10 minutes before your reservation time.</p>
+            </div>
+            <div class="flex items-start">
+                <i class="fas fa-phone mt-1 mr-3"></i>
+                <p><strong>Contact:</strong> Call us at +254 123 456 789 if you need to make changes.</p>
+            </div>
+            <div class="flex items-start">
+                <i class="fas fa-users mt-1 mr-3"></i>
+                <p><strong>Party Size:</strong> Please inform us if your party size changes.</p>
+            </div>
+            <div class="flex items-start">
+                <i class="fas fa-utensils mt-1 mr-3"></i>
+                <p><strong>Menu:</strong> Browse our menu in advance and pre-order if desired.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex space-x-4">
+        <a href="{% url 'reservations:reservation_list' %}" 
+           class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Reservations
+        </a>
+        {% if reservation.status == 'pending' or reservation.status == 'confirmed' %}
+            <a href="{% url 'reservations:cancel_reservation' reservation.id %}" 
+               class="bg-red-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 transition-colors"
+               onclick="return confirm('Are you sure you want to cancel this reservation?')">
+                <i class="fas fa-times mr-2"></i> Cancel Reservation
+            </a>
+        {% endif %}
+        <a href="{% url 'menu:food_list' %}" 
+           class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors">
+            <i class="fas fa-utensils mr-2"></i> Browse Menu
+        </a>
+    </div>
+</div>
+{% endblock %}

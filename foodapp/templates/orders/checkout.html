@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold text-gray-800 mb-8">Checkout</h1>
+
+    {% if cart %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Order Summary -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Summary</h2>
+                
+                <div class="space-y-4 mb-6">
+                    {% for item in cart %}
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="font-medium text-gray-800">{{ item.quantity }}x {{ item.food.name }}</h3>
+                                <p class="text-sm text-gray-600">{{ item.food.get_category_display }}</p>
+                            </div>
+                            <span class="font-semibold text-gray-800">KES {{ item.total_price }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="border-t pt-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-600">Subtotal:</span>
+                        <span class="font-semibold text-gray-800">KES {{ cart.get_total_price }}</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-gray-600">Delivery Fee:</span>
+                        <span class="font-semibold text-gray-800" id="delivery-fee">KES 0</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-lg font-semibold text-gray-800">Total:</span>
+                        <span class="text-2xl font-bold text-orange-500" id="total-price">KES {{ cart.get_total_price }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Checkout Form -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Details</h2>
+                
+                <form method="POST" id="checkout-form">
+                    {% csrf_token %}
+                    
+                    <!-- Order Type -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-3">Order Type</label>
+                        <div class="space-y-3">
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="order_type" value="pickup" checked 
+                                       class="mr-3 text-orange-500 focus:ring-orange-500"
+                                       onchange="toggleDeliveryFields()">
+                                <div>
+                                    <span class="font-medium text-gray-800">Pickup</span>
+                                    <p class="text-sm text-gray-600">Collect your order at the restaurant</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="order_type" value="delivery" 
+                                       class="mr-3 text-orange-500 focus:ring-orange-500"
+                                       onchange="toggleDeliveryFields()">
+                                <div>
+                                    <span class="font-medium text-gray-800">Delivery</span>
+                                    <p class="text-sm text-gray-600">Get it delivered to your location</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Delivery Fields (Hidden by default) -->
+                    <div id="delivery-fields" class="hidden space-y-4 mb-6">
+                        <div>
+                            <label for="delivery-address" class="block text-sm font-medium text-gray-700 mb-1">
+                                Delivery Address
+                            </label>
+                            <textarea name="delivery_address" id="delivery-address" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                      placeholder="Enter your delivery address"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="delivery-phone" class="block text-sm font-medium text-gray-700 mb-1">
+                                Phone Number
+                            </label>
+                            <input type="tel" name="delivery_phone" id="delivery-phone" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                   placeholder="Enter your phone number">
+                        </div>
+                        
+                        <div>
+                            <label for="delivery-area" class="block text-sm font-medium text-gray-700 mb-1">
+                                Delivery Area
+                            </label>
+                            <select name="delivery_area" id="delivery-area" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                    onchange="updateDeliveryFee()">
+                                <option value="">Select delivery area</option>
+                                <option value="nairobi-cbd" data-fee="100">Nairobi CBD - KES 100</option>
+                                <option value="westlands" data-fee="150">Westlands - KES 150</option>
+                                <option value="karen" data-fee="200">Karen - KES 200</option>
+                                <option value="kilimani" data-fee="120">Kilimani - KES 120</option>
+                                <option value="eastlands" data-fee="180">Eastlands - KES 180</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Special Instructions -->
+                    <div class="mb-6">
+                        <label for="special-instructions" class="block text-sm font-medium text-gray-700 mb-1">
+                            Special Instructions (Optional)
+                        </label>
+                        <textarea name="special_instructions" id="special-instructions" rows="3" 
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                  placeholder="Any special requests or dietary requirements"></textarea>
+                    </div>
+
+                    <!-- Place Order Button -->
+                    <button type="submit" 
+                            class="w-full bg-orange-500 text-white py-3 rounded-lg hover:bg-orange-600 transition-colors font-medium">
+                        <i class="fas fa-shopping-cart mr-2"></i> Place Order
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- User Information -->
+        <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Account Information</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <p class="text-sm text-gray-600">Name:</p>
+                    <p class="font-medium text-gray-800">{{ user.get_full_name|default:user.username }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600">Email:</p>
+                    <p class="font-medium text-gray-800">{{ user.email }}</p>
+                </div>
+                {% if user.profile.phone_number %}
+                    <div>
+                        <p class="text-sm text-gray-600">Phone:</p>
+                        <p class="font-medium text-gray-800">{{ user.profile.phone_number }}</p>
+                    </div>
+                {% endif %}
+                {% if user.profile.address %}
+                    <div>
+                        <p class="text-sm text-gray-600">Address:</p>
+                        <p class="font-medium text-gray-800">{{ user.profile.get_full_address }}</p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="mt-4">
+                <a href="{% url 'users:edit_profile' %}" class="text-orange-500 hover:text-orange-600 text-sm">
+                    <i class="fas fa-edit mr-1"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+    {% else %}
+        <div class="bg-white rounded-lg shadow-lg p-12 text-center">
+            <i class="fas fa-shopping-cart text-gray-400 text-6xl mb-4"></i>
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Your cart is empty</h2>
+            <p class="text-gray-600 mb-8">Add some items to your cart before checking out.</p>
+            <a href="{% url 'menu:food_list' %}" 
+               class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors inline-block">
+                <i class="fas fa-utensils mr-2"></i> Browse Menu
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function toggleDeliveryFields() {
+    const deliveryFields = document.getElementById('delivery-fields');
+    const orderType = document.querySelector('input[name="order_type"]:checked').value;
+    
+    if (orderType === 'delivery') {
+        deliveryFields.classList.remove('hidden');
+    } else {
+        deliveryFields.classList.add('hidden');
+        updateDeliveryFee(); // Reset to 0
+    }
+}
+
+function updateDeliveryFee() {
+    const deliveryArea = document.getElementById('delivery-area');
+    const deliveryFeeElement = document.getElementById('delivery-fee');
+    const totalPriceElement = document.getElementById('total-price');
+    const orderType = document.querySelector('input[name="order_type"]:checked').value;
+    
+    let deliveryFee = 0;
+    if (orderType === 'delivery' && deliveryArea.value) {
+        const selectedOption = deliveryArea.options[deliveryArea.selectedIndex];
+        deliveryFee = parseFloat(selectedOption.dataset.fee) || 0;
+    }
+    
+    const subtotal = {{ cart.get_total_price }};
+    const total = subtotal + deliveryFee;
+    
+    deliveryFeeElement.textContent = `KES ${deliveryFee.toFixed(2)}`;
+    totalPriceElement.textContent = `KES ${total.toFixed(2)}`;
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDeliveryFields();
+});
+</script>
+{% endblock %}

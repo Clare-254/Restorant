@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.id }} - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center space-x-2 text-sm text-gray-600">
+            <li><a href="{% url 'orders:order_list' %}" class="hover:text-orange-500">My Orders</a></li>
+            <li><i class="fas fa-chevron-right text-xs"></i></li>
+            <li class="text-gray-800">Order #{{ order.id }}</li>
+        </ol>
+    </nav>
+
+    <!-- Order Header -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
+        <div class="bg-orange-50 p-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">Order #{{ order.id }}</h1>
+                    <p class="text-gray-600">Placed on {{ order.created_at|date:"d M Y, H:i" }}</p>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-4 py-2 rounded-full text-sm font-medium
+                        {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
+                        {% elif order.status == 'confirmed' %}bg-blue-100 text-blue-800
+                        {% elif order.status == 'preparing' %}bg-purple-100 text-purple-800
+                        {% elif order.status == 'ready' %}bg-green-100 text-green-800
+                        {% elif order.status == 'delivered' %}bg-green-100 text-green-800
+                        {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
+                        {% endif %}">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">Order Type</p>
+                    <p class="font-semibold text-gray-800">{{ order.get_order_type_display }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">Subtotal</p>
+                    <p class="font-semibold text-gray-800">KES {{ order.total_price }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">Total Amount</p>
+                    <p class="font-bold text-orange-500 text-lg">KES {{ order.final_price }}</p>
+                </div>
+            </div>
+
+            {% if order.delivery_fee > 0 %}
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <p class="text-sm text-gray-600 mb-2">Delivery Information</p>
+                    <p class="text-gray-800">Delivery Fee: KES {{ order.delivery_fee }}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Delivery Tracking Section -->
+    {% if order.order_type == 'delivery' %}
+        <div class="bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg p-6 mb-6 shadow-lg">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-truck text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Track Your Delivery</h3>
+                        <p class="text-blue-100">Real-time delivery status and location</p>
+                    </div>
+                </div>
+                {% if order.delivery %}
+                    <a href="{% url 'delivery:delivery_detail' order.delivery.id %}" 
+                       class="bg-white text-blue-600 px-6 py-3 rounded-lg hover:bg-blue-50 transition-colors font-bold shadow-md">
+                        <i class="fas fa-map-marked-alt mr-2"></i> Track Now
+                    </a>
+                {% else %}
+                    <a href="{% url 'delivery:delivery_detail' 1 %}" 
+                       class="bg-white text-blue-600 px-6 py-3 rounded-lg hover:bg-blue-50 transition-colors font-bold shadow-md">
+                        <i class="fas fa-map-marked-alt mr-2"></i> Track Now
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Order Items -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Items</h2>
+        <div class="space-y-4">
+            {% for item in order.items.all %}
+                <div class="flex justify-between items-center border-b pb-4">
+                    <div class="flex items-center space-x-4">
+                        {% if item.food.image %}
+                            <img src="{{ item.food.image.url }}" alt="{{ item.food.name }}" class="w-16 h-16 object-cover rounded-lg">
+                        {% else %}
+                            <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-utensils text-gray-400"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h3 class="font-medium text-gray-800">{{ item.quantity }}x {{ item.food.name }}</h3>
+                            <p class="text-sm text-gray-600">{{ item.food.get_category_display }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-gray-600">KES {{ item.price }} each</p>
+                        <p class="font-semibold text-gray-800">KES {{ item.get_total_price }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Order Timeline -->
+    <div class="bg-white rounded-lg shadow-lg p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Timeline</h2>
+        <div class="space-y-4">
+            <div class="flex items-center space-x-4">
+                <div class="w-10 h-10 bg-orange-500 text-white rounded-full flex items-center justify-center">
+                    <i class="fas fa-shopping-cart text-sm"></i>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Order Placed</p>
+                    <p class="text-sm text-gray-600">{{ order.created_at|date:"d M Y, H:i" }}</p>
+                </div>
+            </div>
+            
+            {% if order.status != 'pending' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-check text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Order Confirmed</p>
+                        <p class="text-sm text-gray-600">Your order has been confirmed</p>
+                    </div>
+                </div>
+            {% endif %}
+            
+            {% if order.status == 'preparing' or order.status == 'ready' or order.status == 'delivered' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-purple-500 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-fire text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Preparing</p>
+                        <p class="text-sm text-gray-600">Your order is being prepared</p>
+                    </div>
+                </div>
+            {% endif %}
+            
+            {% if order.status == 'ready' or order.status == 'delivered' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-green-500 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-check text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Ready for {{ order.get_order_type_display }}</p>
+                        <p class="text-sm text-gray-600">
+                            {% if order.order_type == 'pickup' %}Your order is ready for pickup
+                            {% else %}Your order is ready for delivery
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+            
+            {% if order.status == 'delivered' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-green-600 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-check-double text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Completed</p>
+                        <p class="text-sm text-gray-600">Order successfully completed</p>
+                    </div>
+                </div>
+            {% endif %}
+            
+            {% if order.status == 'cancelled' %}
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-red-500 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-times text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-800">Order Cancelled</p>
+                        <p class="text-sm text-gray-600">This order was cancelled</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mt-6 flex space-x-4">
+        <a href="{% url 'orders:order_list' %}" 
+           class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Orders
+        </a>
+        {% if order.status == 'pending' or order.status == 'confirmed' %}
+            <a href="{% url 'orders:cancel_order' order.id %}" 
+               class="bg-red-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 transition-colors"
+               onclick="return confirm('Are you sure you want to cancel this order?')">
+                <i class="fas fa-times mr-2"></i> Cancel Order
+            </a>
+        {% endif %}
+        {% if order.order_type == 'delivery' and order.status == 'confirmed' %}
+            {% if order.delivery %}
+                <a href="{% url 'delivery:delivery_detail' order.delivery.id %}" 
+                   class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors">
+                    <i class="fas fa-truck mr-2"></i> Track Delivery
+                </a>
+            {% else %}
+                <a href="#" class="bg-gray-400 text-white px-6 py-3 rounded-lg cursor-not-allowed">
+                    <i class="fas fa-truck mr-2"></i> Delivery Not Available
+                </a>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'menu:food_list' %}" 
+           class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors">
+            <i class="fas fa-plus mr-2"></i> Order Again
+        </a>
+    </div>
+</div>
+{% endblock %}

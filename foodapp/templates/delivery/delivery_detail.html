@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery #{{ delivery.id }} - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="mb-6">
+        <nav class="flex items-center space-x-2 text-sm text-gray-600 mb-4">
+            <a href="{% url 'orders:order_list' %}" class="hover:text-orange-500">My Orders</a>
+            <i class="fas fa-chevron-right text-xs"></i>
+            <a href="{% url 'orders:order_detail' delivery.order.id %}" class="hover:text-orange-500">Order #{{ delivery.order.id }}</a>
+            <i class="fas fa-chevron-right text-xs"></i>
+            <span class="text-gray-800">Delivery #{{ delivery.id }}</span>
+        </nav>
+        
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Delivery #{{ delivery.id }}</h1>
+        <p class="text-gray-600">Order #{{ delivery.order.id }} • {{ delivery.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+
+    <!-- Delivery Status Card -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
+        <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-6 text-white">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold mb-2">Delivery Status</h2>
+                    <p class="text-blue-100">{{ delivery.get_status_display }}</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl font-bold">KES {{ delivery.delivery_fee }}</div>
+                    <p class="text-blue-100">Delivery Fee</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Delivery Information</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Delivery Address:</span>
+                            <span class="font-medium text-gray-800">{{ delivery.address }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Estimated Time:</span>
+                            <span class="font-medium text-gray-800">{{ delivery.estimated_time|default:"30-45 minutes" }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Status:</span>
+                            <span class="font-medium text-gray-800">{{ delivery.get_status_display }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Contact Phone:</span>
+                            <span class="font-medium text-gray-800">{{ delivery.phone_number }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Driver Information</h3>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="flex items-center mb-3">
+                            <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold mr-3">
+                                FD
+                            </div>
+                            <div>
+                                <p class="font-semibold text-gray-800">FoodHub Driver</p>
+                                <p class="text-sm text-gray-600">Motorcycle • Professional Delivery</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center mb-3">
+                            <div class="flex text-yellow-400">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star-half-alt"></i>
+                            </div>
+                            <span class="text-sm text-gray-600 ml-2">4.8 rating</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="tel:{{ delivery.phone_number|default:'+254712345678' }}" class="bg-green-500 text-white px-3 py-2 rounded text-sm hover:bg-green-600 transition-colors">
+                                <i class="fas fa-phone mr-1"></i> Call
+                            </a>
+                            <a href="https://wa.me/{{ delivery.phone_number|default:'254712345678' }}" class="bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700 transition-colors">
+                                <i class="fab fa-whatsapp mr-1"></i> WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Items</h2>
+        <div class="space-y-3">
+            {% for item in delivery.order.items.all %}
+            <div class="flex justify-between items-center border-b pb-3">
+                <div>
+                    <h3 class="font-medium text-gray-800">{{ item.quantity }}x {{ item.food.name }}</h3>
+                    <p class="text-sm text-gray-600">{{ item.food.category.name|default:"Food" }}</p>
+                </div>
+                <span class="font-semibold text-gray-800">KES {{ item.get_total_price }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="border-t pt-3 mt-3">
+            <div class="flex justify-between font-bold text-lg">
+                <span>Total Amount:</span>
+                <span class="text-orange-500">KES {{ delivery.order.final_price }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Tracking Section -->
+    {% if delivery.status == 'on_the_way' %}
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-semibold text-gray-800">Live Tracking</h2>
+            <a href="{% url 'delivery:track_delivery' delivery.id %}" 
+               class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                <i class="fas fa-map-marked-alt mr-2"></i> View Live Map
+            </a>
+        </div>
+        
+        <!-- Mini Map Preview -->
+        <div class="bg-gray-100 rounded-lg h-48 flex items-center justify-center mb-4">
+            <div class="text-center text-gray-500">
+                <i class="fas fa-map text-4xl mb-2"></i>
+                <p>Live tracking map available</p>
+                <p class="text-sm">Click "View Live Map" for detailed tracking</p>
+            </div>
+        </div>
+        
+        <!-- Status Timeline -->
+        <div class="space-y-3">
+            <div class="flex items-center">
+                <div class="w-4 h-4 bg-green-500 rounded-full mr-3"></div>
+                <div>
+                    <p class="font-medium text-gray-800">Order Confirmed</p>
+                    <p class="text-sm text-gray-600">{{ delivery.created_at|date:"H:i" }}</p>
+                </div>
+            </div>
+            <div class="flex items-center">
+                <div class="w-4 h-4 bg-green-500 rounded-full mr-3"></div>
+                <div>
+                    <p class="font-medium text-gray-800">Preparing Order</p>
+                    <p class="text-sm text-gray-600">Kitchen is preparing your food</p>
+                </div>
+            </div>
+            <div class="flex items-center">
+                <div class="w-4 h-4 bg-blue-500 rounded-full mr-3 animate-pulse"></div>
+                <div>
+                    <p class="font-medium text-gray-800">On the Way</p>
+                    <p class="text-sm text-gray-600">Driver is heading to your location</p>
+                </div>
+            </div>
+            <div class="flex items-center">
+                <div class="w-4 h-4 bg-gray-300 rounded-full mr-3"></div>
+                <div>
+                    <p class="font-medium text-gray-400">Delivered</p>
+                    <p class="text-sm text-gray-400">Pending</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <div class="flex space-x-4">
+        <a href="{% url 'orders:order_detail' delivery.order.id %}" 
+           class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Order
+        </a>
+        {% if delivery.status == 'on_the_way' %}
+            <a href="{% url 'delivery:track_delivery' delivery.id %}" 
+               class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors">
+                <i class="fas fa-map-marked-alt mr-2"></i> Track Delivery
+            </a>
+        {% endif %}
+        <a href="{% url 'menu:food_list' %}" 
+           class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors">
+            <i class="fas fa-utensils mr-2"></i> Order Again
+        </a>
+    </div>
+</div>
+{% endblock %}

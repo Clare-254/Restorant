@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+
+{% block title %}Track Delivery - FoodHub{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #delivery-map {
+        height: 500px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .delivery-status {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+    }
+    
+    .status-step {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+        opacity: 0.6;
+        transition: opacity 0.3s;
+    }
+    
+    .status-step.active {
+        opacity: 1;
+    }
+    
+    .status-step.completed {
+        opacity: 1;
+    }
+    
+    .status-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        font-size: 18px;
+    }
+    
+    .status-step.completed .status-icon {
+        background: #10b981;
+    }
+    
+    .status-step.active .status-icon {
+        background: #f59e0b;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    
+    .delivery-timer {
+        background: #fef3c7;
+        border: 2px solid #f59e0b;
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    
+    .timer-display {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #d97706;
+        margin: 10px 0;
+    }
+    
+    .delivery-info-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+    
+    .driver-info {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        background: #f8fafc;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+    
+    .driver-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+        font-size: 24px;
+        color: #6b7280;
+    }
+    
+    .contact-button {
+        background: #10b981;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: background 0.3s;
+    }
+    
+    .contact-button:hover {
+        background: #059669;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="mb-6">
+        <nav class="flex items-center space-x-2 text-sm text-gray-600 mb-4">
+            <a href="{% url 'orders:order_list' %}" class="hover:text-orange-500">My Orders</a>
+            <i class="fas fa-chevron-right text-xs"></i>
+            <a href="{% url 'delivery:delivery_detail' delivery.id %}" class="hover:text-orange-500">Delivery #{{ delivery.id }}</a>
+            <i class="fas fa-chevron-right text-xs"></i>
+            <span class="text-gray-800">Track Delivery</span>
+        </nav>
+        
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Track Your Delivery</h1>
+        <p class="text-gray-600">Order #{{ delivery.order.id }} • {{ delivery.order.items.count }} items</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Map Section -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Live Delivery Map</h2>
+                <div id="delivery-map" style="height: 500px; width: 100%; border-radius: 8px; overflow: hidden;"></div>
+                
+                <!-- Map Legend -->
+                <div class="mt-4 flex flex-wrap gap-4 text-sm">
+                    <div class="flex items-center">
+                        <div class="w-4 h-4 bg-orange-500 rounded-full mr-2"></div>
+                        <span>Restaurant</span>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="w-4 h-4 bg-blue-500 rounded-full mr-2"></div>
+                        <span>Delivery Location</span>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="w-4 h-4 bg-green-500 rounded-full mr-2"></div>
+                        <span>Driver Position</span>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="w-4 h-4 bg-red-500 rounded-full mr-2"></div>
+                        <span>Delivery Route</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status & Info Section -->
+        <div class="space-y-6">
+            <!-- Delivery Timer -->
+            <div class="delivery-timer">
+                <h3 class="font-semibold text-gray-800 mb-2">Estimated Arrival</h3>
+                <div class="timer-display" id="arrival-timer">25-30 min</div>
+                <p class="text-sm text-gray-600">Your order is on the way!</p>
+            </div>
+
+            <!-- Delivery Status -->
+            <div class="delivery-status">
+                <h3 class="font-semibold text-lg mb-4">Delivery Status</h3>
+                
+                <div class="status-step completed">
+                    <div class="status-icon">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium">Order Confirmed</p>
+                        <p class="text-sm opacity-80">{{ delivery.created_at|date:"H:i" }}</p>
+                    </div>
+                </div>
+                
+                <div class="status-step completed">
+                    <div class="status-icon">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium">Preparing Your Order</p>
+                        <p class="text-sm opacity-80">{{ delivery.created_at|date:"H:i" }}</p>
+                    </div>
+                </div>
+                
+                <div class="status-step active">
+                    <div class="status-icon">
+                        <i class="fas fa-motorcycle"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium">On the Way</p>
+                        <p class="text-sm opacity-80">Driver is heading to your location</p>
+                    </div>
+                </div>
+                
+                <div class="status-step">
+                    <div class="status-icon">
+                        <i class="fas fa-home"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium">Delivered</p>
+                        <p class="text-sm opacity-80">Pending</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Driver Information -->
+            <div class="delivery-info-card">
+                <h3 class="font-semibold text-lg mb-4">Delivery Driver</h3>
+                
+                <div class="driver-info">
+                    <div class="driver-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-semibold text-gray-800">{{ delivery.driver_name|default:"John Driver" }}</p>
+                        <p class="text-sm text-gray-600">{{ delivery.vehicle_type|default:"Motorcycle" }} • {{ delivery.vehicle_plate|default:"KDA 123A" }}</p>
+                        <div class="flex items-center mt-2">
+                            <div class="flex text-yellow-400">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star-half-alt"></i>
+                            </div>
+                            <span class="text-sm text-gray-600 ml-2">4.8 (234 deliveries)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3">
+                    <a href="tel:{{ delivery.driver_phone|default:'+254712345678' }}" class="contact-button flex-1 justify-center">
+                        <i class="fas fa-phone mr-2"></i> Call
+                    </a>
+                    <a href="https://wa.me/{{ delivery.driver_phone|default:'254712345678' }}" class="contact-button flex-1 justify-center" style="background: #25d366;">
+                        <i class="fab fa-whatsapp mr-2"></i> WhatsApp
+                    </a>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="delivery-info-card">
+                <h3 class="font-semibold text-lg mb-4">Order Summary</h3>
+                <div class="space-y-2">
+                    {% for item in delivery.order.items.all %}
+                    <div class="flex justify-between text-sm">
+                        <span>{{ item.quantity }}x {{ item.food.name }}</span>
+                        <span>KES {{ item.get_total_price }}</span>
+                    </div>
+                    {% endfor %}
+                    <div class="border-t pt-2 mt-2">
+                        <div class="flex justify-between font-semibold">
+                            <span>Total</span>
+                            <span class="text-orange-500">KES {{ delivery.order.final_price }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Initializing delivery map...');
+    
+    // Check if map container exists
+    const mapContainer = document.getElementById('delivery-map');
+    if (!mapContainer) {
+        console.error('Map container not found!');
+        return;
+    }
+    
+    try {
+        // Initialize the map - Centered on Nairobi CBD
+        const map = L.map('delivery-map').setView([-1.286389, 36.817223], 14); // Nairobi CBD coordinates
+        console.log('Map initialized successfully:', map);
+    
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Restaurant location (FoodHub)
+    const restaurantIcon = L.divIcon({
+        html: '<div style="background: #f97316; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"><i class="fas fa-utensils"></i></div>',
+        iconSize: [30, 30],
+        className: 'custom-marker'
+    });
+    
+    const restaurant = L.marker([-1.286389, 36.817223], { icon: restaurantIcon }).addTo(map);
+    restaurant.bindPopup('<strong>FoodHub Restaurant</strong><br>Nairobi CBD<br>Your order is being prepared here');
+    
+    // Delivery location (customer)
+    const deliveryIcon = L.divIcon({
+        html: '<div style="background: #3b82f6; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"><i class="fas fa-home"></i></div>',
+        iconSize: [30, 30],
+        className: 'custom-marker'
+    });
+    
+    // Simulated delivery location (within Nairobi area)
+    const deliveryLat = -1.286389 + (Math.random() - 0.5) * 0.05;
+    const deliveryLng = 36.817223 + (Math.random() - 0.5) * 0.05;
+    
+    const deliveryLocation = L.marker([deliveryLat, deliveryLng], { icon: deliveryIcon }).addTo(map);
+    deliveryLocation.bindPopup('<strong>Delivery Address</strong><br>{{ delivery.delivery_address|default:"Your location" }}');
+    
+    // Driver current location (animated)
+    const driverIcon = L.divIcon({
+        html: '<div style="background: #10b981; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"><i class="fas fa-motorcycle"></i></div>',
+        iconSize: [30, 30],
+        className: 'custom-marker'
+    });
+    
+    // Simulate driver movement - Start from Nairobi CBD
+    let driverPosition = [-1.286389, 36.817223];
+    const driver = L.marker(driverPosition, { icon: driverIcon }).addTo(map);
+    driver.bindPopup('<strong>Delivery Driver</strong><br>Currently in Nairobi CBD<br>On the way to your location');
+    
+    // Draw route from restaurant to delivery location
+    const routeCoordinates = [
+        [-1.286389, 36.817223], // Restaurant (Nairobi CBD)
+        [driverPosition[0], driverPosition[1]], // Current driver position
+        [deliveryLat, deliveryLng] // Delivery location
+    ];
+    
+    const routeLine = L.polyline(routeCoordinates, {
+        color: '#ef4444',
+        weight: 4,
+        opacity: 0.7,
+        dashArray: '10, 10'
+    }).addTo(map);
+    
+    // Fit map to show all markers
+    const group = new L.featureGroup([restaurant, driver, deliveryLocation]);
+    map.fitBounds(group.getBounds().pad(0.1));
+    
+    // Simulate driver movement
+    let moveInterval = setInterval(function() {
+        // Move driver towards delivery location
+        const step = 0.001;
+        const latDiff = deliveryLat - driverPosition[0];
+        const lngDiff = deliveryLng - driverPosition[1];
+        
+        if (Math.abs(latDiff) > 0.001 || Math.abs(lngDiff) > 0.001) {
+            driverPosition[0] += latDiff * 0.05;
+            driverPosition[1] += lngDiff * 0.05;
+            
+            driver.setLatLng(driverPosition);
+            
+            // Update route
+            routeCoordinates[1] = driverPosition;
+            routeLine.setLatLngs(routeCoordinates);
+        } else {
+            clearInterval(moveInterval);
+            // Driver arrived
+            document.querySelector('.status-step.active').classList.remove('active');
+            document.querySelector('.status-step.active').classList.add('completed');
+            document.querySelectorAll('.status-step')[3].classList.add('active');
+        }
+    }, 2000);
+    
+    // Update timer
+    let minutes = 25;
+    let timerInterval = setInterval(function() {
+        minutes--;
+        if (minutes >= 0) {
+            document.getElementById('arrival-timer').textContent = `${minutes}-${minutes+5} min`;
+        } else {
+            clearInterval(timerInterval);
+            document.getElementById('arrival-timer').textContent = 'Arrived!';
+        }
+    }, 60000); // Update every minute
+    } catch (error) {
+        console.error('Error initializing map:', error);
+        // Fallback: Show simple map image
+        mapContainer.innerHTML = '<div style="text-align: center; padding: 20px; background: #f3f4f6; color: white; border-radius: 8px;"><h3>Loading Map...</h3><p>Please check your internet connection</p></div>';
+    }
+});
+</script>
+{% endblock %}

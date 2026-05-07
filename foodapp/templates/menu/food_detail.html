@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ food.name }} - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center space-x-2 text-sm text-gray-600">
+            <li><a href="{% url 'menu:food_list' %}" class="hover:text-orange-500">Menu</a></li>
+            <li><i class="fas fa-chevron-right text-xs"></i></li>
+            <li><a href="{% url 'menu:food_by_category' food.category %}" class="hover:text-orange-500">{{ food.get_category_display }}</a></li>
+            <li><i class="fas fa-chevron-right text-xs"></i></li>
+            <li class="text-gray-800">{{ food.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Food Details -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+        <div class="md:flex">
+            <!-- Food Images Gallery -->
+            <div class="md:w-1/2">
+                {% if food.get_all_images %}
+                    <!-- Main Image Display -->
+                    <div class="relative">
+                        <img id="main-image" 
+                             src="{{ food.get_primary_image.url }}" 
+                             alt="{{ food.name }}" 
+                             class="w-full h-auto max-h-96 md:max-h-full object-contain cursor-pointer">
+                        
+                        <!-- Image Navigation Overlay -->
+                        {% if food.get_all_images.count > 1 %}
+                            <div class="absolute inset-0 flex items-center justify-between pointer-events-none">
+                                <button onclick="previousImage()" 
+                                        class="pointer-events-auto bg-white bg-opacity-90 text-gray-800 p-3 rounded-full shadow-lg hover:bg-opacity-100 transition-all duration-300 transform hover:scale-110 ml-4">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                    </svg>
+                                </button>
+                                <button onclick="nextImage()" 
+                                        class="pointer-events-auto bg-white bg-opacity-90 text-gray-800 p-3 rounded-full shadow-lg hover:bg-opacity-100 transition-all duration-300 transform hover:scale-110 mr-4">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            
+                            <!-- Image Counter -->
+                            <div class="absolute top-4 right-4 bg-white bg-opacity-90 text-gray-800 px-3 py-2 rounded-full shadow-lg">
+                                <span id="current-image-num" class="font-semibold">1</span>
+                                <span class="text-gray-600">/ {{ food.get_all_images.count }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Thumbnail Gallery -->
+                    {% if food.get_all_images.count > 1 %}
+                        <div class="flex p-3 space-x-3 overflow-x-auto bg-gray-50">
+                            {% for food_image in food.get_all_images %}
+                                <div class="relative flex-shrink-0">
+                                    <img src="{{ food_image.image.url }}" 
+                                         alt="{{ food_image.caption|default:food.name }}" 
+                                         class="w-20 h-20 object-cover rounded-lg cursor-pointer border-3 transition-all duration-300 transform hover:scale-105 shadow-md
+                                         {% if forloop.first %}border-orange-500 shadow-orange-200{% else %}border-gray-300 hover:border-orange-400 hover:shadow-orange-100{% endif %}"
+                                         onclick="changeImage('{{ food_image.image.url }}', {{ forloop.counter0 }})">
+                                    {% if forloop.first %}
+                                        <div class="absolute -top-1 -right-1 bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">
+                                            1
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% elif food.image %}
+                    <!-- Fallback to legacy single image -->
+                    <img src="{{ food.image.url }}" alt="{{ food.name }}" class="w-full h-64 md:h-full object-cover">
+                {% else %}
+                    <!-- No image placeholder -->
+                    <div class="w-full h-64 md:h-full bg-gray-200 flex items-center justify-center">
+                        <i class="fas fa-utensils text-gray-400 text-6xl"></i>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Food Info -->
+            <div class="md:w-1/2 p-8">
+                <div class="mb-4">
+                    <span class="bg-orange-100 text-orange-800 text-sm px-3 py-1 rounded-full">
+                        {{ food.get_category_display }}
+                    </span>
+                </div>
+                
+                <h1 class="text-3xl font-bold text-gray-800 mb-4">{{ food.name }}</h1>
+                
+                <div class="text-3xl font-bold text-orange-500 mb-6">KES {{ food.price }}</div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">Description</h3>
+                    <p class="text-gray-600 leading-relaxed">{{ food.description }}</p>
+                </div>
+
+                <!-- Add to Cart Form -->
+                <form action="{% url 'cart:cart_add' food.id %}" method="POST" class="mb-6">
+                    {% csrf_token %}
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center border border-gray-300 rounded-lg">
+                            <button type="button" onclick="decrementQuantity()" 
+                                    class="px-3 py-2 text-gray-600 hover:text-orange-500 transition-colors">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" name="quantity" id="quantity" value="1" min="1" 
+                                   class="w-16 text-center border-0 focus:outline-none">
+                            <button type="button" onclick="incrementQuantity()" 
+                                    class="px-3 py-2 text-gray-600 hover:text-orange-500 transition-colors">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <button type="submit" 
+                                class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors flex items-center">
+                            <i class="fas fa-cart-plus mr-2"></i>
+                            Add to Cart
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Additional Info -->
+                <div class="border-t pt-6">
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div class="flex items-center text-gray-600">
+                            <i class="fas fa-clock mr-2 text-orange-500"></i>
+                            <span>Usually ready in 15-20 mins</span>
+                        </div>
+                        <div class="flex items-center text-gray-600">
+                            <i class="fas fa-fire mr-2 text-orange-500"></i>
+                            <span>{{ food.get_category_display }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Foods -->
+    {% if related_foods %}
+        <div class="mt-12">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">You might also like</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {% for related_food in related_foods %}
+                    <div class="food-card bg-white rounded-lg shadow-lg overflow-hidden">
+                        {% if related_food.image %}
+                            <img src="{{ related_food.image.url }}" alt="{{ related_food.name }}" class="w-full h-32 object-cover">
+                        {% else %}
+                            <div class="w-full h-32 bg-gray-200 flex items-center justify-center">
+                                <i class="fas fa-utensils text-gray-400 text-2xl"></i>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="p-4">
+                            <h3 class="font-semibold text-gray-800 mb-2">{{ related_food.name }}</h3>
+                            <div class="flex justify-between items-center">
+                                <span class="text-orange-500 font-bold">KES {{ related_food.price }}</span>
+                                <form action="{% url 'cart:cart_add' related_food.id %}" method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" 
+                                            class="bg-orange-500 text-white px-3 py-1 rounded text-sm hover:bg-orange-600 transition-colors">
+                                        <i class="fas fa-cart-plus"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+// Image Gallery Functionality
+let currentImageIndex = 0;
+let images = [];
+
+// Initialize gallery when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    {% if food.get_all_images %}
+        images = [
+            {% for food_image in food.get_all_images %}
+                '{{ food_image.image.url }}'{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        currentImageIndex = 0;
+    {% endif %}
+});
+
+function changeImage(imageUrl, index) {
+    const mainImage = document.getElementById('main-image');
+    const currentImageNum = document.getElementById('current-image-num');
+    
+    // Add fade effect
+    mainImage.style.opacity = '0.5';
+    mainImage.style.transition = 'opacity 0.3s ease-in-out';
+    
+    // Change image after fade starts
+    setTimeout(() => {
+        mainImage.src = imageUrl;
+        currentImageIndex = index;
+        currentImageNum.textContent = index + 1;
+        
+        // Fade back in
+        setTimeout(() => {
+            mainImage.style.opacity = '1';
+        }, 100);
+    }, 150);
+    
+    // Update thumbnail borders and indicators
+    const thumbnails = document.querySelectorAll('.flex.p-3.space-x-3 img');
+    const indicators = document.querySelectorAll('.absolute.-top-1.-right-1');
+    
+    thumbnails.forEach((thumb, i) => {
+        if (i === index) {
+            thumb.classList.remove('border-gray-300', 'hover:border-orange-400');
+            thumb.classList.add('border-orange-500', 'shadow-orange-200');
+        } else {
+            thumb.classList.remove('border-orange-500', 'shadow-orange-200');
+            thumb.classList.add('border-gray-300', 'hover:border-orange-400');
+        }
+    });
+    
+    // Update number indicators
+    indicators.forEach((indicator, i) => {
+        if (i === index) {
+            indicator.textContent = i + 1;
+            indicator.classList.remove('hidden');
+        } else {
+            indicator.classList.add('hidden');
+        }
+    });
+}
+
+function nextImage() {
+    if (images.length === 0) return;
+    
+    currentImageIndex = (currentImageIndex + 1) % images.length;
+    changeImage(images[currentImageIndex], currentImageIndex);
+}
+
+function previousImage() {
+    if (images.length === 0) return;
+    
+    currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+    changeImage(images[currentImageIndex], currentImageIndex);
+}
+
+// Quantity Functions
+function incrementQuantity() {
+    const input = document.getElementById('quantity');
+    input.value = parseInt(input.value) + 1;
+}
+
+function decrementQuantity() {
+    const input = document.getElementById('quantity');
+    if (parseInt(input.value) > 1) {
+        input.value = parseInt(input.value) - 1;
+    }
+}
+
+// Keyboard navigation for image gallery
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowLeft') {
+        previousImage();
+    } else if (e.key === 'ArrowRight') {
+        nextImage();
+    }
+});
+
+// Touch/Swipe support for mobile devices
+let touchStartX = 0;
+let touchEndX = 0;
+
+const mainImage = document.getElementById('main-image');
+if (mainImage) {
+    mainImage.addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+    }, false);
+
+    mainImage.addEventListener('touchend', function(e) {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+    }, false);
+}
+
+function handleSwipe() {
+    if (touchEndX < touchStartX - 50) {
+        // Swipe left - next image
+        nextImage();
+    }
+    if (touchEndX > touchStartX + 50) {
+        // Swipe right - previous image
+        previousImage();
+    }
+}
+
+// Add hover effect to show/hide navigation arrows
+const imageContainer = document.querySelector('.relative');
+if (imageContainer) {
+    imageContainer.addEventListener('mouseenter', function() {
+        const arrows = this.querySelectorAll('button');
+        arrows.forEach(arrow => {
+            arrow.style.opacity = '1';
+        });
+    });
+    
+    imageContainer.addEventListener('mouseleave', function() {
+        const arrows = this.querySelectorAll('button');
+        arrows.forEach(arrow => {
+            arrow.style.opacity = '0.8';
+        });
+    });
+}
+</script>
+{% endblock %}

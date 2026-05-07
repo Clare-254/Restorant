@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery Areas - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Delivery Areas</h1>
+        <p class="text-gray-600">We deliver to these areas in Nairobi</p>
+    </div>
+
+    <!-- Delivery Areas Grid -->
+    {% if areas %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for area in areas %}
+                <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-shadow">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-orange-500 text-white rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-800">{{ area.name }}</h3>
+                            <p class="text-sm text-gray-600">{{ area.description }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Delivery Fee:</span>
+                            <span class="font-semibold text-orange-500">KES {{ area.delivery_fee }}</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Estimated Time:</span>
+                            <span class="font-semibold text-gray-800">{{ area.estimated_time }}</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Status:</span>
+                            {% if area.is_available %}
+                                <span class="text-green-600 font-medium">Available</span>
+                            {% else %}
+                                <span class="text-red-600 font-medium">Unavailable</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'menu:food_list' %}" 
+                           class="w-full bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors text-center font-medium">
+                            <i class="fas fa-shopping-cart mr-2"></i> Order Now
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- No Areas Available -->
+        <div class="bg-white rounded-lg shadow-lg p-12 text-center">
+            <i class="fas fa-map-marked-alt text-gray-400 text-6xl mb-4"></i>
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">No Delivery Areas Available</h2>
+            <p class="text-gray-600 mb-8">We're currently not delivering to any areas. Please check back later.</p>
+            <a href="{% url 'menu:food_list' %}" 
+               class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors inline-block">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Menu
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="mt-8 flex justify-center space-x-4">
+        <a href="{% url 'menu:food_list' %}" 
+           class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Menu
+        </a>
+        <a href="{% url 'reservations:reservation_create' %}" 
+           class="bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors">
+            <i class="fas fa-calendar-alt mr-2"></i> Make Reservation
+        </a>
+    </div>
+</div>
+{% endblock %}

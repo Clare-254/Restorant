@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Successful - FoodHub{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+        <div class="bg-green-50 p-8 text-center">
+            <i class="fas fa-check-circle text-green-500 text-6xl mb-4"></i>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Order Placed Successfully!</h1>
+            <p class="text-gray-600">Thank you for your order. We're preparing it with care.</p>
+        </div>
+
+        <div class="p-8">
+            <!-- Order Details -->
+            <div class="mb-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Details</h2>
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-600">Order Number:</span>
+                        <span class="font-semibold text-gray-800">#{{ order.id }}</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-600">Order Type:</span>
+                        <span class="font-semibold text-gray-800">{{ order.get_order_type_display }}</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-600">Status:</span>
+                        <span class="font-semibold text-green-600">{{ order.get_status_display }}</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-600">Total Amount:</span>
+                        <span class="font-semibold text-orange-500">KES {{ order.final_price }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Order Time:</span>
+                        <span class="font-semibold text-gray-800">{{ order.created_at|date:"H:i" }} - {{ order.created_at|date:"d M Y" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="mb-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Order Items</h2>
+                <div class="space-y-3">
+                    {% for item in order.items.all %}
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <div>
+                                <h3 class="font-medium text-gray-800">{{ item.quantity }}x {{ item.food.name }}</h3>
+                                <p class="text-sm text-gray-600">{{ item.food.get_category_display }}</p>
+                            </div>
+                            <span class="font-semibold text-gray-800">KES {{ item.get_total_price }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Next Steps -->
+            <div class="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
+                <h3 class="font-semibold text-gray-800 mb-2">What's Next?</h3>
+                <ul class="space-y-2 text-sm text-gray-700">
+                    {% if order.order_type == 'pickup' %}
+                        <li><i class="fas fa-clock text-orange-500 mr-2"></i>Your order will be ready in 15-20 minutes</li>
+                        <li><i class="fas fa-store text-orange-500 mr-2"></i>Visit our restaurant to pick up your order</li>
+                        <li><i class="fas fa-phone text-orange-500 mr-2"></i>We'll call you when your order is ready</li>
+                    {% else %}
+                        <li><i class="fas fa-truck text-orange-500 mr-2"></i>Your order will be delivered to your address</li>
+                        <li><i class="fas fa-clock text-orange-500 mr-2"></i>Estimated delivery time: 30-60 minutes</li>
+                        <li><i class="fas fa-phone text-orange-500 mr-2"></i>Our delivery team will contact you</li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4">
+                <a href="{% url 'menu:food_list' %}" 
+                   class="flex-1 text-center bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i> Continue Shopping
+                </a>
+                <a href="{% url 'orders:order_detail' order.id %}" 
+                   class="flex-1 text-center bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors">
+                    <i class="fas fa-receipt mr-2"></i> View Order Details
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Information -->
+    <div class="mt-8 bg-white rounded-lg shadow-lg p-6 text-center">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Need Help?</h3>
+        <div class="space-y-2 text-gray-600">
+            <p><i class="fas fa-phone mr-2"></i>Call us: <a href="tel:+254123456789" class="text-orange-500 hover:text-orange-600">+254 123 456 789</a></p>
+            <p><i class="fas fa-envelope mr-2"></i>Email: <a href="mailto:info@foodhub.com" class="text-orange-500 hover:text-orange-600">info@foodhub.com</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
